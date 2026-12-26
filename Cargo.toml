@@ -1,0 +1,9 @@
+[package]
+name = "back-limit"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+thiserror = "2.0.24"
+tokio = { version = "1.55.0", features = ["rt-multi-thread", "macros", "sync", "signal"] }
+varlink = "13.0.0"
