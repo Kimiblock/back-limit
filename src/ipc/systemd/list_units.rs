@@ -1,5 +1,36 @@
 impl super::Systemd {
-	pub async fn list_units(&self) {}
+	/**
+		List all units that are available
+	*/
+	pub async fn list_units(&mut self)
+		-> Result<Vec<(UnitContext, UnitRuntime)>, super::SystemdError>
+	{
+		let mut stream = std::pin::pin!(self.connection.list_units(
+			None,
+			None,
+			None,
+			None,
+		)
+			.await
+			.map_err(super::SystemdError::ZlinkError)
+			?
+		);
+
+		use futures_util::StreamExt;
+
+		let mut ret = vec![];
+
+		while let Some(v) = stream.next().await {
+			ret
+				.push(
+					v
+						.map_err(super::SystemdError::ZlinkError)
+						?
+				);
+		};
+
+		Ok(ret)
+	}
 }
 
 #[zlink::proxy(
