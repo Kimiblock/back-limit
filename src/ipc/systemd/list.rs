@@ -1,5 +1,5 @@
 pub async fn list(
-	proxy:	super::proxies::Manager1Proxy<'_>,
+	proxy:	&super::proxies::Manager1Proxy<'_>,
 	bus:	&zbus::Connection,
 ) -> Result<Vec<UnitState>, zbus::Error> {
 	let stats = proxy
@@ -29,6 +29,7 @@ pub async fn list(
 /**
 	Unit state gathered from the systemd service manager
 */
+#[derive(PartialEq, Eq, Hash, Debug)]
 pub struct UnitState {
 	/**
 		Unit name

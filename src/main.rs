@@ -4,10 +4,7 @@ pub enum MainError {
 	BusConnect(zbus::Error),
 
 	#[error("Could not connect to systemd: {0}")]
-	SdConnect(back_limit::ipc::systemd::SystemdError),
-
-	#[error("Could not retrieve unit status: {0}")]
-	ListUnit(back_limit::ipc::systemd::SystemdError),
+	SdBus(zbus::Error),
 
 	#[error("Could not map application state with unit: {0}")]
 	Map(back_limit::ipc::systemd::mapper::MapError),
@@ -18,7 +15,6 @@ pub enum MainError {
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), MainError> {
-	let xdg = xdg::BaseDirectories::new();
 
 	let bus = zbus::connection::Builder::session()
 		.build()
@@ -26,9 +22,9 @@ async fn main() -> Result<(), MainError> {
 		.map_err(MainError::BusConnect)
 		?;
 
-	let mut sd_conn = back_limit::ipc::systemd::Systemd::get(xdg)
+	let systemd_proxy = back_limit::ipc::systemd::proxies::Manager1Proxy::new(&bus)
 		.await
-		.map_err(MainError::SdConnect)
+		.map_err(MainError::SdBus)
 		?;
 
 	let mut app_info_rx = back_limit::ipc::portal::monitor::run_monitor(&bus)
@@ -37,10 +33,12 @@ async fn main() -> Result<(), MainError> {
 		?;
 
 	while let Some(v) = app_info_rx.recv().await {
-		let unit_info = sd_conn
-			.list_units()
+		let unit_info = back_limit::ipc::systemd::list::list(
+			&systemd_proxy,
+			&bus,
+		)
 			.await
-			.map_err(MainError::ListUnit)
+			.map_err(MainError::SdBus)
 			?;
 
 		let mapped_info = back_limit::ipc::systemd::mapper::map_app(
