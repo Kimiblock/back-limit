@@ -1,0 +1,74 @@
+pub async fn list(
+	proxy:	super::proxies::Manager1Proxy<'_>,
+	bus:	&zbus::Connection,
+) -> Result<Vec<UnitState>, zbus::Error> {
+	let stats = proxy
+		.list_units_by_patterns(
+			vec!["active"],
+			vec!["app-*.service", "app-*.scope"],
+		)
+		.await
+		?;
+
+	let mut ret = vec![];
+
+	for stat in stats {
+		ret.push(
+			to_state(
+				stat,
+				&bus,
+			)
+				.await
+				?
+		);
+	};
+
+	Ok(ret)
+}
+
+/**
+	Unit state gathered from the systemd service manager
+*/
+pub struct UnitState {
+	/**
+		Unit name
+	*/
+	pub unit_name:		String,
+	/**
+		Owned Object path
+	*/
+	pub object_path:	zbus::OwnedObjectPath,
+	/**
+		control group path without the /sys/fs/cgroup prefix
+	*/
+	pub cgroup_path:	std::path::PathBuf,
+}
+
+async fn to_state(
+	reply:	(String, String, String, String, String, String, zbus::OwnedObjectPath, u32, String, zbus::OwnedObjectPath),
+	bus:	&zbus::Connection,
+) -> Result<UnitState, zbus::Error> {
+	let unit_name = reply.0;
+	let object_path = reply.6;
+
+	let proxy = super::proxies::Service1Proxy::new(
+		&bus,
+		&object_path,
+	)
+		.await
+		?;
+
+	let cgroup_path: std::path::PathBuf = proxy
+		.get_cgroup_path()
+		.await
+		?
+		.into();
+
+	Ok(
+		UnitState {
+			unit_name,
+			object_path,
+			cgroup_path,
+		}
+	)
+}
