@@ -1,4 +1,4 @@
-mod monitor;
+pub mod monitor;
 
 /**
 	Implements From for AppInfo

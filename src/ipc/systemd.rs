@@ -1,4 +1,9 @@
 /**
+	Maps application IDs to systemd service names
+*/
+pub mod mapper;
+
+/**
 	Implements .get() for Systemd
 */
 mod get;
