@@ -12,8 +12,8 @@ pub trait Manager1 {
 	)]
 	async fn list_units_by_patterns(
 		&self,
-		states:		Vec<String>,
-		patterns:	Vec<String>,
+		states:		Vec<&str>,
+		patterns:	Vec<&str>,
 	) -> Result<
 		Vec<
 			(
