@@ -47,7 +47,7 @@ pub async fn map_app(
 /**
 	Separate UnitInfo for info extraction without passing around UnitContext
 */
-#[derive(PartialEq, Eq, Hash)]
+#[derive(PartialEq, Eq, Hash, Debug)]
 pub struct UnitInfo {
 	pub unit_name:	String,
 
