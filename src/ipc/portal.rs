@@ -8,7 +8,7 @@ mod app_info;
 /**
 	Abstracted application info containing sufficient data for main event loop and debug logging
 */
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, Hash)]
 pub struct AppInfo {
 	/**
 		State of the application
@@ -26,7 +26,7 @@ pub struct AppInfo {
 	It can be Active (in focus), Foreground (window is shown, but not in focus) or Background
 	(running without a window)
 */
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, Hash)]
 pub enum State {
 	Active,
 	Foreground,
