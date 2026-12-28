@@ -2,8 +2,8 @@
 	Run a Portal backend monitor for application cassification
 */
 pub async fn run_monitor(
-	dbus:	zbus::Connection,
-) -> Result<tokio::sync::mpsc::Receiver<super::AppInfo>, MonitorSetupError> {
+	dbus:	&zbus::Connection,
+) -> Result<tokio::sync::mpsc::Receiver<Vec<super::AppInfo>>, MonitorSetupError> {
 	let service_name = {
 		let mut name = String::from("org.freedesktop.impl.portal.desktop.");
 
@@ -24,11 +24,49 @@ pub async fn run_monitor(
 		};
 	};
 
+	let proxy = BackgroundProxy::new(dbus, service_name)
+		.await
+		.map_err(MonitorSetupError::Proxy)
+		?;
+
 	unimplemented!()
 }
 
+/**
+	Actual monitor loop
+*/
+async fn monitor(
+	proxy:	BackgroundProxy<'_>,
+	tx:	tokio::sync::mpsc::Sender<Vec<super::AppInfo>>,
+) {
+	let mut changed_stream = proxy
+		.receive_state_changed()
+		.await
+		.expect("Could not receive state changed signal");
+
+	use futures_util::StreamExt;
+
+	while let Some(_) = changed_stream.next().await {
+		#[cfg(debug_assertions)]
+		println!("Running applications changed");
+
+		let app_info_raw = proxy
+			.get_states()
+			.await
+			.expect("Could not get app states");
+
+		let info = super::AppInfo::from_raw_bus(app_info_raw);
+
+		#[cfg(debug_assertions)]
+		println!("Deserialised application states: {info:#?}");
+	}
+}
+
 #[derive(thiserror::Error, Debug)]
-pub enum MonitorSetupError {}
+pub enum MonitorSetupError {
+	#[error("Could not connect to Portal backend: {0}")]
+	Proxy(zbus::Error),
+}
 
 #[zbus::proxy(
 	interface	= "org.freedesktop.impl.portal.Background",
