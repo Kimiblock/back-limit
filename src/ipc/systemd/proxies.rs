@@ -12,7 +12,7 @@ pub trait Service1 {
 			emits_changed_signal	= "const",
 		),
 	)]
-	fn get_cgroup_path(&self) -> Result<(), zbus::Error>;
+	fn get_cgroup_path(&self) -> Result<String, zbus::Error>;
 }
 
 #[zbus::proxy(
