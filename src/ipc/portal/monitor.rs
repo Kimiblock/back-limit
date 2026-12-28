@@ -1,3 +1,5 @@
+mod gnome;
+
 /**
 	Run a Portal backend monitor for application cassification
 */
@@ -24,16 +26,52 @@ pub async fn run_monitor(
 		}
 	};
 
-	let proxy = BackgroundProxy::new(dbus, service_name)
-		.await
-		.map_err(MonitorSetupError::Proxy)
-		?;
-
 	let (tx, rx) = tokio::sync::mpsc::channel(1);
 
-	tokio::spawn(
-		monitor(proxy, tx)
-	);
+	match service_name.as_str() {
+		"org.freedesktop.impl.portal.desktop.gnome"
+			=>
+		{
+			let proxy = gnome::GnomeShellIntrospectProxy::new(dbus)
+				.await
+				.map_err(MonitorSetupError::Proxy)
+				?;
+
+			let changed_stream = proxy
+				.receive_state_changed()
+				.await
+				.expect("Could not receive state changed signal");
+
+			tokio::spawn(
+				monitor(
+					changed_stream,
+					dbus.clone(),
+					service_name,
+					tx,
+				)
+			);
+		}
+		_	=> {
+			let proxy = BackgroundProxy::new(dbus, service_name.clone())
+				.await
+				.map_err(MonitorSetupError::Proxy)
+				?;
+
+			let changed_stream = proxy
+				.receive_state_changed()
+				.await
+				.expect("Could not receive state changed signal");
+
+			tokio::spawn(
+				monitor(
+					changed_stream,
+					dbus.clone(),
+					service_name,
+					tx,
+				)
+			);
+		}
+	};
 
 	Ok(rx)
 }
@@ -42,20 +80,21 @@ pub async fn run_monitor(
 	Actual monitor loop
 */
 async fn monitor(
-	proxy:	BackgroundProxy<'_>,
-	tx:	tokio::sync::mpsc::Sender<Vec<super::AppInfo>>,
+	mut stream:	impl futures_util::StreamExt + Unpin,
+	bus:		zbus::Connection,
+	service:	String,
+	tx:		tokio::sync::mpsc::Sender<Vec<super::AppInfo>>,
 ) {
-	let mut changed_stream = proxy
-		.receive_state_changed()
-		.await
-		.expect("Could not receive state changed signal");
+	// use futures_util::StreamExt;
 
-	use futures_util::StreamExt;
+	let proxy = BackgroundProxy::new(&bus, service)
+		.await
+		.expect("Could not create background proxy");
 
 	#[cfg(debug_assertions)]
 	println!("Started Portal monitor");
 
-	while let Some(_) = changed_stream.next().await {
+	while let Some(_) = stream.next().await {
 		#[cfg(debug_assertions)]
 		println!("Running applications changed");
 
