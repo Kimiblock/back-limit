@@ -4,6 +4,11 @@
 mod get;
 
 /**
+	Implements .list_units for Systemd
+*/
+mod list_units;
+
+/**
 	A handle that can implement various methods to influence systemd.
 
 	Get with .get() trait.
@@ -19,4 +24,7 @@ pub enum SystemdError {
 
 	#[error("Could not connect to io.systemd.Manager socket: {0}")]
 	ConnectSocket(zlink::Error),
+
+	#[error("Could not communicate with Manager Varlink API: {0}")]
+	ZlinkError(zlink::Error),
 }
