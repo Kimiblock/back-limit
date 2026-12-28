@@ -1,14 +1,4 @@
-/**
-	Run a Portal backend monitor for application cassification
-*/
-pub async fn run_monitor(
-	dbus:	zbus::Connection,
-) -> Result<tokio::sync::mpsc::Receiver<AppInfo>, MonitorSetupError> {
-	unimplemented!()
-}
-
-#[derive(thiserror::Error, Debug)]
-pub enum MonitorSetupError {}
+mod monitor;
 
 /**
 	Abstracted application info containing sufficient data for main event loop and debug logging
