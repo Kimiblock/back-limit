@@ -21,7 +21,7 @@ pub async fn run_monitor(
 				);
 				name
 			}
-		};
+		}
 	};
 
 	let proxy = BackgroundProxy::new(dbus, service_name)
