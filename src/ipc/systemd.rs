@@ -1,3 +1,5 @@
+pub mod proxies;
+
 /**
 	Maps application IDs to systemd service names
 */

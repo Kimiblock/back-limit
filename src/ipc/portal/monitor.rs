@@ -52,6 +52,9 @@ async fn monitor(
 
 	use futures_util::StreamExt;
 
+	#[cfg(debug_assertions)]
+	println!("Started Portal monitor");
+
 	while let Some(_) = changed_stream.next().await {
 		#[cfg(debug_assertions)]
 		println!("Running applications changed");
