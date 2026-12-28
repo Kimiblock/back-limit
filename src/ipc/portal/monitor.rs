@@ -15,7 +15,7 @@ pub async fn run_monitor(
 				name
 			}
 			Err(_)	=> {
-				println!("$BACK_LIMIT_PORTAL_BACKEND not set, defaulting to gnome");
+				eprintln!("$BACK_LIMIT_PORTAL_BACKEND not set, defaulting to gnome");
 				name.push_str(
 					"gnome"
 				);
@@ -29,7 +29,13 @@ pub async fn run_monitor(
 		.map_err(MonitorSetupError::Proxy)
 		?;
 
-	unimplemented!()
+	let (tx, rx) = tokio::sync::mpsc::channel(1);
+
+	tokio::spawn(
+		monitor(proxy, tx)
+	);
+
+	Ok(rx)
 }
 
 /**
@@ -59,6 +65,11 @@ async fn monitor(
 
 		#[cfg(debug_assertions)]
 		println!("Deserialised application states: {info:#?}");
+
+		tx
+			.send(info)
+			.await
+			.expect("Could not send application states")
 	}
 }
 
