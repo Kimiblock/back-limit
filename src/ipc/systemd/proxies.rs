@@ -16,6 +16,23 @@ pub trait Service1 {
 }
 
 #[zbus::proxy(
+	interface	= "org.freedesktop.systemd1.Scope",
+	default_service	= "org.freedesktop.systemd1",
+)]
+pub trait Scope1 {
+	/**
+		Get the unprefixed control group path
+	*/
+	#[zbus(
+		name	= "ControlGroup",
+		property(
+			emits_changed_signal	= "const",
+		),
+	)]
+	fn get_cgroup_path(&self) -> Result<String, zbus::Error>;
+}
+
+#[zbus::proxy(
 	interface	= "org.freedesktop.systemd1.Manager",
 	default_service	= "org.freedesktop.systemd1",
 	default_path	= "/org/freedesktop/systemd1",
