@@ -51,7 +51,7 @@ async fn main() -> Result<(), MainError> {
 
 		#[cfg(debug_assertions)]
 		println!("Mapped data: {mapped_info:#?}");
-	}
+	};
 
 	unimplemented!()
 }

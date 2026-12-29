@@ -16,21 +16,10 @@ pub async fn run_gnome_monitor(
 		.become_monitor(
 			&[
 				zbus::MatchRule::builder()
-					.msg_type(zbus::message::Type::MethodCall)
-					.path("/org/gnome/Shell/Introspect")
-					.interface("org.gnome.Shell.Introspect")
-					.member("GetRunningApplications")
-					.build()
-					.expect("Could not build match rule"),
-				zbus::MatchRule::builder()
 					.msg_type(zbus::message::Type::MethodReturn)
+					.sender("org.gnome.Shell.Introspect")
 					.build()
 					.expect("Could not build match rule"),
-				// Don't capture errors
-				// zbus::MatchRule::builder()
-				//	.msg_type(zbus::message::Type::Error)
-				//	.build()
-				//	.expect("Could not build match rule"),
 			],
 			// Not used, must be 0
 			0,
@@ -44,23 +33,22 @@ pub async fn run_gnome_monitor(
 	use super::super::AppInfo;
 
 	while let Some(Ok(v)) = changed_stream.next().await {
-		let body = match v.message_type() {
-			zbus::message::Type::MethodReturn	=> {
-				v.body()
-			}
-			_					=> {
-				continue;
-			}
-		};
+		let body = v.body();
+
 
 		#[cfg(debug_assertions)]
-		println!("Received change from GNOME Shell: {:#?}", body);
+		println!("Received change from GNOME Shell");
 
 		let mut infos = vec![];
 
-		let running_apps: RunningApplications = body
-			.deserialize()
-			.expect("Could not deserialise running applications");
+		let running_apps: RunningApplications = match body.deserialize() {
+			Ok(v)	=> v,
+			Err(e)	=> {
+				#[cfg(debug_assertions)]
+				println!("Received a method_return that is likely not ours interest: {e}");
+				continue;
+			}
+		};
 
 		for app in running_apps {
 			let mut extra_info = app.1;
