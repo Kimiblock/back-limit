@@ -34,7 +34,7 @@ impl super::State {
 				"100"
 			}
 			Self::Foreground	=> {
-				"50"
+				"10"
 			}
 			Self::Background	=> {
 				"0"
