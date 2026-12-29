@@ -2,14 +2,8 @@
 	GNOME specific monitor
 */
 pub async fn run_gnome_monitor(
-	bus:	zbus::Connection,
 	tx:	tokio::sync::mpsc::Sender<Vec<super::super::AppInfo>>,
 ) {
-	let shell_proxy = GnomeShellIntrospectProxy::new(&bus)
-		.await
-		.expect("Could not connect to GNOME Shell");
-
-
 	let monitor_conn = zbus::Connection::session()
 		.await
 		.expect("Could not create Monitor connection");
@@ -44,23 +38,20 @@ pub async fn run_gnome_monitor(
 		.await
 		.expect("Could not become monitor");
 
-	let mut changed_stream = shell_proxy
-		.receive_state_changed()
-		.await
-		.expect("Could not listen for Shell Introspection");
+	let mut changed_stream: zbus::MessageStream = monitor_conn.into();
 
 	use futures_util::StreamExt;
 	use super::super::AppInfo;
 
 	while let Some(v) = changed_stream.next().await {
+		let body = v.expect("Could not get message body").body();
+
 		#[cfg(debug_assertions)]
-		println!("Received change from GNOME Shell");
+		println!("Received change from GNOME Shell: {:#?}", body);
 
 		let mut infos = vec![];
 
-		let running_apps: RunningApplications = v
-			.message()
-			.body()
+		let running_apps: RunningApplications = body
 			.deserialize()
 			.expect("Could not deserialise running applications");
 
