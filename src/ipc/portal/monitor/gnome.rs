@@ -43,8 +43,15 @@ pub async fn run_gnome_monitor(
 	use futures_util::StreamExt;
 	use super::super::AppInfo;
 
-	while let Some(v) = changed_stream.next().await {
-		let body = v.expect("Could not get message body").body();
+	while let Some(Ok(v)) = changed_stream.next().await {
+		let body = match v.message_type() {
+			zbus::message::Type::MethodReturn	=> {
+				v.body()
+			}
+			_					=> {
+				continue;
+			}
+		};
 
 		#[cfg(debug_assertions)]
 		println!("Received change from GNOME Shell: {:#?}", body);
