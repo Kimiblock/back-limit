@@ -1,5 +1,7 @@
 mod gnome;
 
+
+
 /**
 	Run a Portal backend monitor for application cassification
 */
@@ -29,26 +31,16 @@ pub async fn run_monitor(
 	let (tx, rx) = tokio::sync::mpsc::channel(1);
 
 	match service_name.as_str() {
+		/*
+			GNOME Shell's Portal backend does not send out a signal when focus changes.
+
+			As such,
+		*/
 		"org.freedesktop.impl.portal.desktop.gnome"
 			=>
 		{
-			let proxy = gnome::GnomeShellIntrospectProxy::new(dbus)
-				.await
-				.map_err(MonitorSetupError::Proxy)
-				?;
-
-			let changed_stream = proxy
-				.receive_state_changed()
-				.await
-				.expect("Could not receive state changed signal");
-
 			tokio::spawn(
-				monitor(
-					changed_stream,
-					dbus.clone(),
-					service_name,
-					tx,
-				)
+				gnome::run_gnome_monitor(tx)
 			);
 		}
 		_	=> {
