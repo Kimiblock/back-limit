@@ -51,7 +51,20 @@ async fn main() -> Result<(), MainError> {
 
 		#[cfg(debug_assertions)]
 		println!("Mapped data: {mapped_info:#?}");
+
+		for (app_info, unit_states) in mapped_info {
+			if app_info.app_id == "com.steampowered" {
+				continue;
+			};
+
+			for unit in unit_states {
+				app_info
+					.state
+					.write_uclamp_max(unit.cgroup_path)
+					.await;
+			};
+		};
 	};
 
-	unimplemented!()
+	Ok(())
 }

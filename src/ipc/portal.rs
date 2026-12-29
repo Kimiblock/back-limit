@@ -1,5 +1,7 @@
 pub mod monitor;
 
+mod uclamp_writer;
+
 /**
 	Implements From for AppInfo
 */

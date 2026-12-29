@@ -8,5 +8,5 @@ futures-util = { version = "0.3.34", default-features = false, features = ["toki
 regex = { version = "1.13.2", default-features = false, features = ["unicode-perl"] }
 serde = "1.0.230"
 thiserror = "2.0.24"
-tokio = { version = "1.55.0", features = ["rt-multi-thread", "macros", "sync", "signal"] }
+tokio = { version = "1.55.0", features = ["rt-multi-thread", "macros", "sync", "signal", "fs", "io-util"] }
 zbus = { version = "6.9.0", default-features = false, features = ["tokio", "proxy"] }
