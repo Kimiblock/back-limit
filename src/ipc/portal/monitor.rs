@@ -40,7 +40,7 @@ pub async fn run_monitor(
 			=>
 		{
 			tokio::spawn(
-				gnome::run_gnome_monitor(tx)
+				gnome::run_gnome_monitor(tx, dbus.clone())
 			);
 		}
 		_	=> {

@@ -3,10 +3,15 @@
 */
 pub async fn run_gnome_monitor(
 	tx:	tokio::sync::mpsc::Sender<Vec<super::super::AppInfo>>,
+	bus:	zbus::Connection,
 ) {
 	let monitor_conn = zbus::Connection::session()
 		.await
 		.expect("Could not create Monitor connection");
+
+	let background_apps_proxy = BackgroundMonitorProxy::new(&bus)
+		.await
+		.expect("Could not create background apps proxy");
 
 	let monitor_proxy = zbus::fdo::MonitoringProxy::new(&monitor_conn)
 		.await
@@ -65,7 +70,7 @@ pub async fn run_gnome_monitor(
 
 			let state = match extra_info.contains_key("active-on-seats") {
 				true	=> {super::super::State::Active}
-				false	=> {super::super::State::Background}
+				false	=> {super::super::State::Foreground}
 			};
 
 			let app_id: String = variant
@@ -78,6 +83,29 @@ pub async fn run_gnome_monitor(
 					state,
 				}
 			);
+		};
+
+		let background_apps = background_apps_proxy
+			.background_apps()
+			.await
+			.expect("Could not retrieve cached background apps");
+
+		for mut app in background_apps {
+			match app.remove("app_id") {
+				Some(v)	=> {
+					infos.push(
+						AppInfo {
+							state:	crate::ipc::portal::State::Background,
+							app_id:	v
+								.try_into()
+								.expect("Could not deserialise app_id"),
+						}
+					);
+				}
+				None	=> {
+					eprintln!("Missing app_id entry from background apps info")
+				}
+			};
 		};
 
 		tx.send(
@@ -110,3 +138,29 @@ pub trait GnomeShellIntrospect {
 	)]
 	async fn state_changed(&self) -> Result<(), zbus::Error>;
 }
+
+#[zbus::proxy(
+	interface	= "org.freedesktop.background.Monitor",
+	default_service	= "org.freedesktop.background.Monitor",
+	default_path	= "/org/freedesktop/background/monitor",
+)]
+trait BackgroundMonitor {
+	#[zbus(
+		name	= "BackgroundApps",
+		property(
+			emits_changed_signal	= "true",
+		),
+	)]
+	fn background_apps(&self) -> Result<BackgroundApps, zbus::Error>;
+}
+
+/**
+	aa{sv}
+
+	array of array of dictionary entries
+
+	the latter part (array of dictionary entries) contains key information for the background app.
+
+	Including app_id (string), instance (string), message (string).
+*/
+type BackgroundApps = Vec<std::collections::HashMap<String, zbus::OwnedVariant>>;

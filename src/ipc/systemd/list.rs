@@ -79,9 +79,6 @@ async fn to_state(
 		}
 	};
 
-	#[cfg(debug_assertions)]
-	println!("Inspecting unit {object_path:?}");
-
 	let cgroup_path: std::path::PathBuf = match unit_type {
 		UnitType::Service	=> {
 			super::proxies::Service1Proxy::new(
